@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lit Query · Tracking lab</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="wordmark" href="./">LIT QUERY <span>/ TRACKING LAB</span></a
+        ><span class="local">EXPERIMENTAL DEMO</span>
+      </header>
+      <section class="intro">
+        <p class="eyebrow">ONE PROPERTY. HOW MUCH WORK?</p>
+        <h1>The cost of reading <code>data</code>.</h1>
+        <p class="lede">
+          A dashboard shows cached query results. An unrelated counter changes.
+          Lit renders the same list again — but the original adapter repeats
+          property tracking for every result.
+        </p>
+      </section>
+      <nav aria-label="Variants">
+        <a href="./">Compare both</a
+        ><a href="./?variant=before">Before only ↗</a
+        ><a href="./?variant=after">Experimental after ↗</a>
+      </nav>
+      <section class="controls" aria-label="Workload controls">
+        <label
+          >Queries
+          <select id="count">
+            <option value="10">10 · small list</option>
+            <option value="100">100 · dashboard</option>
+            <option value="1000" selected>1,000 · stress</option>
+            <option value="5000">5,000 · heavy stress</option>
+          </select></label
+        ><button id="run" class="primary">Run comparison</button
+        ><button id="rerender">Rerender once</button
+        ><button id="change">Update last query</button
+        ><button id="download" disabled>Save results ↓</button>
+      </section>
+      <p id="status" role="status" aria-live="polite">
+        Preparing matched query lists…
+      </p>
+      <section id="cards" class="cards" aria-label="Live results"></section>
+      <section class="explain">
+        <div>
+          <p class="eyebrow">TRY IT</p>
+          <h2>Same screen. Less repeated work.</h2>
+          <ol>
+            <li>Choose a query count and run the comparison.</li>
+            <li>
+              Compare the measured <strong>trackProp calls</strong>. Before
+              repeats the fan-out for every row; after synchronizes each
+              property once per result snapshot.
+            </li>
+            <li>
+              Rerender to change only the counter. Update the last query to see
+              real data updates still reach both lists.
+            </li>
+          </ol>
+        </div>
+        <div>
+          <p class="eyebrow">READ THE MEASUREMENTS</p>
+          <p>
+            <strong>Property pass</strong> reads every result’s
+            <code>data</code> on a warm snapshot.
+            <strong>Lit update</strong> changes the counter, reads the accessor,
+            renders every row, and awaits <code>updateComplete</code>. It
+            includes more than tracking and stops at DOM commit, not paint.
+          </p>
+          <p>
+            Timings are measured here, with 5 warmups and 15 samples per cell.
+            Small values can be below timer resolution; a small list need not
+            look slow. Call counts are collected separately, with timing
+            instrumentation restored.
+          </p>
+          <p>
+            Both variants use the actual Lit adapter, identical static options,
+            separate clients, local cached data, and identical DOM. No network
+            delay or artificial work is added.
+          </p>
+        </div>
+      </section>
+      <details>
+        <summary>What is experimental?</summary>
+        <p>
+          Before is the untouched Lit adapter from upstream commit
+          <code>d2a72c7d6</code>. After adds a Set inside Lit’s
+          <code>trackResult</code> to remember properties already synchronized
+          across all observers in that snapshot. New result snapshots get a
+          fresh Set.
+        </p>
+        <p>
+          This is an experimental candidate, not an upstream released Lit fix.
+          <a href="https://github.com/TanStack/query/pull/11215"
+            >Core PR #11215</a
+          >
+          already uses this strategy, but this page compares two actual Lit
+          implementations, not Lit against a core-only control.
+        </p>
+        <p>
+          The first-read counts include each result’s own tracking plus the
+          synchronized fan-out: before N² + N, after 2N. Repeated reads on the
+          same snapshot: before N² + N, after N. A new snapshot can synchronize
+          again. Formula expectations are checked against live counts.
+        </p>
+        <p>
+          Raw downloads contain samples, batch sizes, counts, verification
+          results, browser information, and timestamps. Timing results depend on
+          this device and browser load. Avoid running other benchmarks
+          simultaneously.
+        </p>
+      </details>
+      <footer>
+        Production-minified demo · Experimental candidate · All timing values
+        are live
+      </footer>
+    </main>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
